@@ -1131,7 +1131,7 @@ func kindTitle(kind model.ProxyKind) string {
 
 // parseEndpoint splits `host:port`, accepting bracketed IPv6.
 func parseEndpoint(value string) (host string, port int) {
-	v := strings.TrimSpace(value)
+	v := strings.TrimRight(strings.TrimSpace(value), "/")
 	if v == "" {
 		return "", 0
 	}

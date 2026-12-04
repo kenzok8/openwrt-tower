@@ -108,3 +108,16 @@ func TestSupportX25519MLKEM768FalseIsDropped(t *testing.T) {
 		t.Errorf("an explicit true must be kept, got %+v", node)
 	}
 }
+
+func TestParseEndpointTrailingSlash(t *testing.T) {
+	// ss:// links often carry a slash before the query
+	// (ss://...@host:8388/?plugin=...); the slash must not eat the port.
+	host, port := parseEndpoint("5.6.7.8:8388/")
+	if host != "5.6.7.8" || port != 8388 {
+		t.Errorf("parseEndpoint(%q) = %q, %d; want %q, %d", "5.6.7.8:8388/", host, port, "5.6.7.8", 8388)
+	}
+	host, port = parseEndpoint("[fd00::1]:443/")
+	if host != "fd00::1" || port != 443 {
+		t.Errorf("parseEndpoint(%q) = %q, %d; want %q, %d", "[fd00::1]:443/", host, port, "fd00::1", 443)
+	}
+}
