@@ -51,10 +51,14 @@ const css = '\
 .tower-field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:170px}.tower-field label{font-size:12px;color:var(--tower-muted)}\
 .tower-paste{width:100%;min-height:120px;box-sizing:border-box;border:1px solid var(--tower-line);border-radius:7px;background:transparent;color:inherit;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;padding:9px;resize:vertical;margin-top:12px}\
 .tower-empty{display:flex;align-items:center;justify-content:center;min-height:66px;padding:16px;text-align:center;border:1px dashed var(--tower-line);border-radius:10px;color:var(--tower-muted);font-size:13px}\
-.tower-schedule{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--tower-line);border-radius:10px;padding:11px 15px;margin:0 0 12px;background:var(--tower-surface)}\
-.tower-schedule-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}\
-.tower-schedule-toggle{display:inline-flex;align-items:center;gap:7px;font-weight:600;cursor:pointer;margin:0}\
-@media(max-width:700px){.tower-heading{align-items:flex-start;flex-direction:column;margin-bottom:15px}.tower-heading h2{font-size:23px}.tower-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:19px}.tower-stat{padding:11px 9px}.tower-stat-value{font-size:19px}.tower-source-card{padding:14px}.tower-source-top{flex-direction:column;gap:12px}.tower-source-actions{width:100%;justify-content:flex-end}.tower-source-actions .btn{flex:1}.tower-source-foot{align-items:flex-start;flex-direction:column}.tower-owned-grid{grid-template-columns:minmax(0,1fr)}.tower-add .tower-field{min-width:100%}.tower-add>.btn{width:100%}.tower-node-fields{grid-template-columns:minmax(0,1fr)}.tower-node-editor{max-height:65vh}}\
+.tower-schedule{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1px solid var(--tower-line);border-radius:12px;padding:14px 18px;margin:0 0 12px;background:var(--tower-surface)}\
+.tower-schedule-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}\
+.tower-schedule-toggle{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;margin:0!important;line-height:1.3}\
+.tower-schedule-toggle input{margin:0!important;flex:none}\
+.tower-schedule-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}\
+.tower-schedule-actions select{width:auto!important;min-width:112px;margin:0!important}\
+.tower-schedule-actions .btn{white-space:nowrap;margin:0!important}\
+@media(max-width:700px){.tower-schedule{padding:14px}.tower-schedule-actions{width:100%;justify-content:flex-end}.tower-schedule-actions select{flex:1}.tower-heading{align-items:flex-start;flex-direction:column;margin-bottom:15px}.tower-heading h2{font-size:23px}.tower-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:19px}.tower-stat{padding:11px 9px}.tower-stat-value{font-size:19px}.tower-source-card{padding:14px}.tower-source-top{flex-direction:column;gap:12px}.tower-source-actions{width:100%;justify-content:flex-end}.tower-source-actions .btn{flex:1}.tower-source-foot{align-items:flex-start;flex-direction:column}.tower-owned-grid{grid-template-columns:minmax(0,1fr)}.tower-add .tower-field{min-width:100%}.tower-add>.btn{width:100%}.tower-node-fields{grid-template-columns:minmax(0,1fr)}.tower-node-editor{max-height:65vh}}\
 ';
 
 function formatBytes(value) {
@@ -362,19 +366,16 @@ return view.extend({
 		var scheduleEnabled = E('input', { 'type': 'checkbox' });
 		scheduleEnabled.checked = !!schedule.enabled;
 		var scheduleInterval = E('select', { 'class': 'cbi-input-select' }, [
-			E('option', { 'value': '1' }, [ _('每 1 小时') ]),
-			E('option', { 'value': '3' }, [ _('每 3 小时') ]),
-			E('option', { 'value': '6' }, [ _('每 6 小时') ]),
 			E('option', { 'value': '12' }, [ _('每 12 小时') ]),
-			E('option', { 'value': '24' }, [ _('每天（04:07）') ]),
-			E('option', { 'value': '168' }, [ _('每周一（04:07）') ])
+			E('option', { 'value': '24' }, [ _('每 1 天') ]),
+			E('option', { 'value': '168' }, [ _('每 7 天') ])
 		]);
 		scheduleInterval.value = String(schedule.interval || '24');
 		scheduleInterval.disabled = !scheduleEnabled.checked;
 		scheduleEnabled.addEventListener('change', function() {
 			scheduleInterval.disabled = !scheduleEnabled.checked;
 		});
-		var scheduleStatus = E('span', { 'class': 'tower-section-note' }, [
+		var schedulePill = E('span', { 'class': 'tower-pill' + (schedule.enabled ? ' tower-pill-ok' : '') }, [
 			schedule.enabled ? _('已开启') : _('未开启')
 		]);
 		var scheduleSaveBtn = E('button', {
@@ -382,7 +383,8 @@ return view.extend({
 			'click': ui.createHandlerFn(this, function() {
 				return tower.rpcScheduleSet(scheduleEnabled.checked, scheduleInterval.value).then(function(res) {
 					var on = !!(res && res.enabled);
-					scheduleStatus.textContent = on ? _('已保存：定时更新已开启') : _('已保存：定时更新已关闭');
+					schedulePill.textContent = on ? _('已开启') : _('未开启');
+					schedulePill.className = 'tower-pill' + (on ? ' tower-pill-ok' : '');
 					ui.addNotification(null, E('p', [ on ? _('定时自动更新已开启') : _('定时自动更新已关闭') ]), 'info');
 				}).catch(function(e) {
 					ui.addNotification(null, E('p', [ String(e) ]), 'error');
@@ -390,12 +392,14 @@ return view.extend({
 			})
 		}, [ _('保存') ]);
 		var scheduleBar = E('div', { 'class': 'tower-schedule' }, [
-			E('div', { 'class': 'tower-schedule-controls' }, [
+			E('div', { 'class': 'tower-schedule-info' }, [
 				E('label', { 'class': 'tower-schedule-toggle' }, [ scheduleEnabled, _('定时自动更新订阅') ]),
+				schedulePill
+			]),
+			E('div', { 'class': 'tower-schedule-actions' }, [
 				scheduleInterval,
 				scheduleSaveBtn
-			]),
-			scheduleStatus
+			])
 		]);
 
 		var subscriptionSection = [
